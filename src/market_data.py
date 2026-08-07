@@ -15,7 +15,7 @@ def get_stock_info(ticker_symbol):
 
     dividend_yield = info.get(
         "dividendYield",
-        0.0
+        0.
     )
 
     if dividend_yield is None:
