@@ -67,8 +67,9 @@ def binomial_option_pricing(
     if sigma <= 0:
         raise ValueError("sigma mora biti veće od 0.")
 
-    if N <= 0 or not isinstance(N, int):
+    if N <= 0 or not isinstance(N, (int, np.integer)):
         raise ValueError("N mora biti pozitivan ceo broj.")
+
 
     if option_type.lower() not in ["call", "put"]:
         raise ValueError("option_type mora biti 'call' ili 'put'.")
