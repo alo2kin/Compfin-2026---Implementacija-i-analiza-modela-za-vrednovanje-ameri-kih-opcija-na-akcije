@@ -101,3 +101,65 @@ Za profesionalno trgovanje i upravljanje rizikom predlažu se sledeća unapređe
 2. **Modeli sa stohastičkom volatilnošću:** Primena **Heston modela** ili **Sabr modela** koji modeliraju volatilnost kao stohastički proces.
 3. **Modeli sa skokovima (Jump-Diffusion):** Inkorporiranje Mertonovih skokova cena radi boljeg objašnjenja naglih tržišnih šokova.
 4. **Trinomial Trees / Leisen-Reimer stabla:** Korišćenje trogranih stabala radi brže konvergencije i smanjenja oscilacija parnih/neparnih koraka.
+
+---
+
+## 5. Delta Hedžing na konkretnom primeru
+
+Za analizu primene i efikasnosti Delta hedžinga u praksi, izabrana je **Američka Call opcija na akciju Apple Inc. (`AAPL`)** sa sledećim finansijskim parametrima:
+* **Trenutna cena akcije ($S_0$):** $\$311.92$
+* **Cena izvršenja ($K$):** $\$310.00$ (At-The-Money / blago ITM)
+* **Vreme do dospeća ($T$):** $0.0748$ godina ($27$ dana, datum dospeća 04.09.2026.)
+* **Volatilnost ($\sigma$):** $25.39\%$ | **Bezrizična stopa ($r$):** $4.5\%$ | **Dividenda ($q$):** $0.35\%$
+
+### A) Određivanje Grčkih slova (Delta $\Delta$ i Gamma $\Gamma$)
+
+Pomoću metoda centralnih konačnih razlika u binomnom modelu dobijene su vrednosti:
+* **Cena Call opcije ($V_0$):** **$\$10.85$**
+* **Delta ($\Delta = \frac{\partial V}{\partial S_0}$):** **$0.5636$**  
+  *Finansijsko značenje:* Za svaki porast cene akcije za $1\$$, cena Call opcije se poveća za oko $0.5636\$$.
+* **Gamma ($\Gamma = \frac{\partial^2 V}{\partial S_0^2}$):** **$0.016619$**  
+  *Finansijsko značenje:* Meri stopu promene same Delte pri pomeranju cene akcije (konveksnost cene opcije).
+
+### B) Formiranje Delta-hedžovane pozicije
+
+Pretpostavimo da je investitor izdat (prodao / kratka pozicija) **1 Call opciju** (Short 1 Call).  
+Da bi u potpunosti eliminisao rizik kretanja cene akcije, investitor kupuje $\Delta = 0.5636$ jedinica osnovne akcije (Long $\Delta$ akcija).
+
+Ukupna početna vrednost hedžovanog portfelja $\Pi_0$ iznosi:
+$$\Pi_0 = -V_{call} + \Delta \cdot S_0 = -\$10.85 + (0.5636 \times \$311.92) = \$164.93$$
+
+![Delta Hedging](plots/delta_hedging.png)
+
+### C) Analiza promene vrednosti pri rastu i padu cene akcije
+
+Simulirani su cenovni šokovi akcije u rasponu od $-10\%$ do $+10\%$ u odnosu na početnu cenu $S_0 = \$311.92$:
+
+| Promena $S_0$ (%) | Nova cena $S'$ ($) | Nova cena Call $V'$ ($) | Promena Nehedžovane Pozicije ($\Delta \Pi_{unhedged}$) | Promena Hedžovanog Portfelja ($\Delta \Pi_{hedged}$) | Efikasnost Hedžinga (%) |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| **-10.0%** | $280.72 | $1.07 | +$9.79 | -$7.79 | 20.4% |
+| **-5.0%** | $296.32 | $4.12 | +$6.73 | -$2.06 | 69.4% |
+| **-2.0%** | $305.68 | $7.67 | +$3.19 | -$0.33 | **89.7%** |
+| **-1.0%** | $308.80 | $9.18 | +$1.68 | -$0.08 | **95.2%** |
+| **0.0%** | $311.92 | $10.85 | $0.00 | $0.00 | **100.0%** |
+| **+1.0%** | $315.03 | $12.69 | -$1.84 | -$0.08 | **95.6%** |
+| **+2.0%** | $318.15 | $14.69 | -$3.83 | -$0.32 | **91.7%** |
+| **+5.0%** | $327.51 | $21.50 | -$10.65 | -$1.86 | 82.5% |
+| **+10.0%** | $343.11 | $34.99 | -$24.13 | -$6.55 | 72.8% |
+
+### D) Tumačenje dobijenih rezultata i efikasnost zaštite od rizika
+
+1. **Visoka efikasnost kod malih promena cene ($\pm 1\%$ do $\pm 2\%$):**
+   * Kod nehedžovane pozicije (Short Call), pri promeni cene akcije za $+1\%$, prodavac trpi gubitak od $-\$1.84$.
+   * Kod Delta-hedžovanog portfelja, dobitak na kupljenim akcijama ($+0.5636 \times \$3.12 = +\$1.76$) skoro u potpunosti neutrališe gubitak na opciji ($-\$1.84$), tako da je neto promena portfelja **samo $-\$0.08$** (efikasnost zaštite **95.6%**).
+
+2. **Pojava Gamma rizika kod većih pomaka cene ($\pm 5\%$ do $\pm 10\%$):**
+   * Zašto Delta hedžing nije 100% savršen za velike promene cene?
+   * Odgovor leži u **konveksnosti cene opcije (Gamma risk)**. Taylor-ov razvoj cene opcije drugog reda glasi:
+     $$\Delta V_{call} \approx \Delta \cdot \Delta S + \frac{1}{2} \Gamma (\Delta S)^2$$
+     Kod velikih skokova ili padova cene akcije, Delta ($\Delta$) se sama menja za $\Gamma \cdot \Delta S$. Pošto je portfolio formiran sa statičkim koeficijentom $\Delta_0 = 0.5636$, stvara se nehedžovani ostatak srazmeran $\frac{1}{2} \Gamma (\Delta S)^2$.
+
+3. **Kako i šta promeniti u kodu/sistemu za potpunu zaštitu (Dinamički Delta Hedžing):**
+   * **Dinamičko rebalansiranje (Dynamic Hedging):** U kodu bi trebalo dodati vremensku petlju kroz trgovačke dane ($t_1, t_2, \dots$) koja u svakom vremenskom koraku ponovo izračunava novu Deltu $\Delta(S_t, t)$ i dokupuljuje/prodaje razliku akcija $\Delta_{new} - \Delta_{old}$.
+   * **Gamma-Delta Hedžing:** Uvođenje druge opcije u portfelj kako bi se neutralisala i Delta ($\Delta=0$) i Gamma ($\Gamma=0$), čime bi portfelj postao potpuniji i imuniji na veće cenovne šokove.
+

@@ -233,6 +233,42 @@ def get_binomial_parameters(
 
 
 # =============================================================
+# PRORAČUN GRČKIH SLOVA (DELTA I GAMMA)
+# =============================================================
+
+def calculate_greeks(
+    S0: float,
+    K: float,
+    T: float,
+    r: float,
+    sigma: float,
+    N: int,
+    q: float = 0.0,
+    option_type: str = "call",
+    style: str = "american",
+    dS_pct: float = 0.01
+):
+    """
+    Izračunava Delta i Gamma opcije pomoću metode centralnih konačnih razlika.
+    """
+    dS = S0 * dS_pct
+
+    V0 = binomial_option_pricing(S0, K, T, r, sigma, N, q, option_type, style)
+    V_up = binomial_option_pricing(S0 + dS, K, T, r, sigma, N, q, option_type, style)
+    V_down = binomial_option_pricing(S0 - dS, K, T, r, sigma, N, q, option_type, style)
+
+    delta = (V_up - V_down) / (2 * dS)
+    gamma = (V_up - 2 * V0 + V_down) / (dS ** 2)
+
+    return {
+        "price": V0,
+        "delta": delta,
+        "gamma": gamma
+    }
+
+
+
+# =============================================================
 # TEST
 # =============================================================
 
