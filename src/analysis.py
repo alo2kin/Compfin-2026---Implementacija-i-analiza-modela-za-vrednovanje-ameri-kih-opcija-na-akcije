@@ -187,6 +187,111 @@ def analyze_convergence(
 
     return np.array(steps), np.array(prices)
 
+# =============================================================
+# 4. OPTION VALUE VS STOCK PRICE FOR TWO MATURITIES
+#     AND INTRINSIC VALUE
+# =============================================================
+
+def analyze_convergence_to_intrinsic(
+    K,
+    T_short,
+    T_long,
+    r,
+    sigma,
+    q,
+    N,
+    option_type="call",
+    style="american",
+    S_min=50,
+    S_max=150,
+    points=100
+):
+    """
+    Analizira vrednost opcije za dve različite maturities
+    i poredi ih sa intrinzičnom vrednošću.
+
+    Returns
+    -------
+    stock_prices : np.ndarray
+        Niz cena akcije.
+
+    intrinsic_values : np.ndarray
+        Intrinzična vrednost opcije.
+
+    prices_short : np.ndarray
+        Vrednost opcije sa kraćim vremenom do dospeća.
+
+    prices_long : np.ndarray
+        Vrednost opcije sa dužim vremenom do dospeća.
+    """
+
+    stock_prices = np.linspace(
+        S_min,
+        S_max,
+        points
+    )
+
+    prices_short = []
+    prices_long = []
+
+    # ---------------------------------------------------------
+    # Intrinzična vrednost
+    # ---------------------------------------------------------
+
+    if option_type.lower() == "call":
+
+        intrinsic_values = np.maximum(
+            stock_prices - K,
+            0
+        )
+
+    else:
+
+        intrinsic_values = np.maximum(
+            K - stock_prices,
+            0
+        )
+
+    # ---------------------------------------------------------
+    # Vrednost opcije za svaku cenu akcije
+    # ---------------------------------------------------------
+
+    for S0 in stock_prices:
+
+        price_short = binomial_option_pricing(
+            S0=S0,
+            K=K,
+            T=T_short,
+            r=r,
+            sigma=sigma,
+            N=N,
+            q=q,
+            option_type=option_type,
+            style=style
+        )
+
+        price_long = binomial_option_pricing(
+            S0=S0,
+            K=K,
+            T=T_long,
+            r=r,
+            sigma=sigma,
+            N=N,
+            q=q,
+            option_type=option_type,
+            style=style
+        )
+
+        prices_short.append(price_short)
+        prices_long.append(price_long)
+
+    return (
+        stock_prices,
+        intrinsic_values,
+        np.array(prices_short),
+        np.array(prices_long)
+    )
+
 
 # =============================================================
 # 5. AMERICAN VS EUROPEAN
@@ -335,6 +440,82 @@ def plot_convergence(
     plt.tight_layout()
     plt.show()
 
+def plot_convergence_to_intrinsic(
+    stock_prices,
+    intrinsic_values,
+    prices_short,
+    prices_long,
+    K,
+    T_short,
+    T_long,
+    option_type="call"
+):
+
+    plt.figure(figsize=(10, 6))
+
+    # ---------------------------------------------------------
+    # Intrinzična vrednost
+    # ---------------------------------------------------------
+
+    plt.plot(
+        stock_prices,
+        intrinsic_values,
+        linestyle="--",
+        linewidth=2.5,
+        label="Intrinsic Value"
+    )
+
+    # ---------------------------------------------------------
+    # Duže vreme do dospeća
+    # ---------------------------------------------------------
+
+    plt.plot(
+        stock_prices,
+        prices_long,
+        linewidth=2.5,
+        label=f"American Option, T = {T_long:.2f} years"
+    )
+
+    # ---------------------------------------------------------
+    # Kraće vreme do dospeća
+    # ---------------------------------------------------------
+
+    plt.plot(
+        stock_prices,
+        prices_short,
+        linewidth=2.5,
+        label=f"American Option, T = {T_short:.2f} years"
+    )
+
+    # ---------------------------------------------------------
+    # Strike cena
+    # ---------------------------------------------------------
+
+    plt.axvline(
+        K,
+        linestyle=":",
+        linewidth=2,
+        label=f"Strike K = {K:.2f}"
+    )
+
+    # ---------------------------------------------------------
+    # Oznake
+    # ---------------------------------------------------------
+
+    plt.xlabel("Stock Price S")
+    plt.ylabel("Option Value")
+
+    plt.title(
+        f"American {option_type.upper()} Option "
+        f"and Convergence to Intrinsic Value"
+    )
+
+    plt.grid(True, alpha=0.25)
+    plt.legend()
+
+    plt.tight_layout()
+    plt.show()
+
 
 # =============================================================
 # EXAMPLE
@@ -420,4 +601,32 @@ if __name__ == "__main__":
     plot_convergence(
         steps,
         prices
+    )
+
+    stock_prices, intrinsic, prices_short, prices_long = (
+        analyze_convergence_to_intrinsic(
+            K=K,
+            T_short=0.25,
+            T_long=1.0,
+            r=r,
+            sigma=sigma,
+            q=q,
+            N=N,
+            option_type="call",
+            style="american",
+            S_min=50,
+            S_max=150,
+            points=100
+        )
+    )
+
+    plot_convergence_to_intrinsic(
+        stock_prices,
+        intrinsic,
+        prices_short,
+        prices_long,
+        K=K,
+        T_short=0.25,
+        T_long=1.0,
+        option_type="call"
     )
